@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Odenwald-Reise 2026 · Amorbach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Zilla+Slab:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --forest:#2d4a2d;--forest-mid:#3d6b3d;--forest-lt:#5a8f5a;
+  --oak:#7a4e2d;--oak-lt:#a06b3e;
+  --cream:#f5f0e8;--parchment:#ede5d0;--parchment-dk:#d6c9aa;
+  --ink:#1e1a14;--ink-mid:#3d3628;
+  --rust:#9b3a1a;--gold:#c8933a;--gold-lt:#e8b85a;
+  --stone:#8a8070;--stone-lt:#bab0a0;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Lora',Georgia,serif;background:var(--cream);color:var(--ink);line-height:1.7;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:repeating-linear-gradient(92deg,transparent 0px,transparent 2px,rgba(122,78,45,.03) 2px,rgba(122,78,45,.03) 4px),repeating-linear-gradient(180deg,transparent 0px,transparent 80px,rgba(122,78,45,.015) 80px,rgba(122,78,45,.015) 160px);pointer-events:none;z-index:0;}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:200;background:var(--forest);border-bottom:3px solid var(--gold);display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:56px;box-shadow:0 2px 12px rgba(0,0,0,.35);}
+.nav-brand{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:700;color:var(--gold-lt);letter-spacing:.02em;text-decoration:none;display:flex;align-items:center;gap:.5rem;}
+.nav-links{display:flex;gap:.15rem;flex-wrap:wrap;}
+.nav-links a{color:var(--parchment);text-decoration:none;font-family:'Zilla Slab',serif;font-size:.78rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;padding:.4rem .75rem;border-radius:3px;transition:background .2s,color .2s;}
+.nav-links a:hover{background:rgba(200,147,58,.2);color:var(--gold-lt);}
+
+/* HERO */
+.hero{position:relative;min-height:92vh;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--forest);}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 70%,rgba(45,74,45,0) 0%,rgba(20,35,20,.7) 100%),linear-gradient(180deg,#1a2e1a 0%,#2d4a2d 40%,#3d6b3d 100%);}
+.hero-svg{position:absolute;bottom:0;left:0;width:100%;height:55%;opacity:.9;}
+.hero-content{position:relative;z-index:2;text-align:center;padding:2rem 1.5rem;max-width:820px;}
+.hero-badge{display:inline-block;font-family:'Zilla Slab',serif;font-size:.75rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);padding:.35rem 1.1rem;border-radius:2px;margin-bottom:1.25rem;opacity:0;animation:fadeUp .7s .2s forwards;}
+.hero-title{font-family:'Playfair Display',serif;font-size:clamp(2.6rem,7vw,5.2rem);font-weight:900;color:var(--cream);line-height:1.05;letter-spacing:-.01em;margin-bottom:.6rem;opacity:0;animation:fadeUp .8s .4s forwards;}
+.hero-title span{color:var(--gold-lt);}
+.hero-sub{font-family:'Lora',serif;font-style:italic;font-size:1.1rem;color:var(--parchment);opacity:0;animation:fadeUp .8s .6s forwards;margin-bottom:1.75rem;}
+
+/* COUNTDOWN */
+.countdown-wrap{opacity:0;animation:fadeUp .8s .75s forwards;margin-bottom:1.75rem;}
+.countdown-label{font-family:'Zilla Slab',serif;font-size:.7rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--stone-lt);margin-bottom:.6rem;}
+.countdown-grid{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;}
+.cd-cell{background:rgba(0,0,0,.35);border:1px solid rgba(200,147,58,.3);border-radius:4px;padding:.6rem .9rem;min-width:70px;text-align:center;}
+.cd-val{font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;color:var(--gold-lt);display:block;line-height:1;}
+.cd-lbl{font-family:'Zilla Slab',serif;font-size:.62rem;text-transform:uppercase;letter-spacing:.1em;color:var(--stone-lt);}
+.cd-sep{font-family:'Playfair Display',serif;font-size:1.8rem;color:var(--gold);align-self:center;padding-top:.1rem;line-height:1;}
+
+.hero-stats{display:flex;justify-content:center;gap:2rem;flex-wrap:wrap;opacity:0;animation:fadeUp .8s .9s forwards;}
+.hero-stat{text-align:center;}
+.hero-stat-val{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;color:var(--gold-lt);display:block;line-height:1;}
+.hero-stat-lbl{font-family:'Zilla Slab',serif;font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--stone-lt);}
+.hero-divider{width:1px;height:36px;background:rgba(200,147,58,.3);align-self:center;}
+.scroll-hint{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);z-index:2;opacity:0;animation:fadeUp .8s 1.3s forwards;}
+.scroll-hint span{display:block;width:1px;height:44px;background:linear-gradient(to bottom,var(--gold),transparent);margin:0 auto;animation:scrollPulse 2s 2s infinite;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scrollPulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* OVERVIEW STRIP */
+.overview-strip{background:var(--forest);padding:2.5rem 1.5rem;}
+.overview-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:rgba(200,147,58,.2);border:1px solid rgba(200,147,58,.2);}
+.overview-cell{background:var(--forest);padding:1.6rem 1.2rem;text-align:center;transition:background .2s;}
+.overview-cell:hover{background:rgba(255,255,255,.04);}
+.overview-cell-icon{font-size:1.5rem;margin-bottom:.4rem;}
+.overview-cell-val{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;color:var(--gold-lt);display:block;line-height:1;}
+.overview-cell-lbl{font-family:'Zilla Slab',serif;font-size:.74rem;text-transform:uppercase;letter-spacing:.1em;color:var(--stone-lt);margin-top:.3rem;}
+
+/* SECTION STRUCTURE */
+section{position:relative;z-index:1;}
+.section-inner{max-width:1100px;margin:0 auto;padding:4.5rem 1.5rem;}
+.section-label{font-family:'Zilla Slab',serif;font-size:.72rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--oak);margin-bottom:.5rem;display:flex;align-items:center;gap:.6rem;}
+.section-label::before{content:'';display:block;width:28px;height:2px;background:var(--gold);flex-shrink:0;}
+.section-title{font-family:'Playfair Display',serif;font-size:clamp(1.8rem,3.5vw,2.7rem);font-weight:700;color:var(--forest);line-height:1.15;margin-bottom:.8rem;}
+.section-intro{font-size:1rem;color:var(--ink-mid);max-width:640px;line-height:1.8;}
+
+/* FACTS SECTION */
+#fakten{background:var(--forest);}
+#fakten .section-label{color:var(--gold);}
+#fakten .section-label::before{background:var(--gold);}
+#fakten .section-title{color:var(--gold-lt);}
+#fakten .section-intro{color:var(--parchment);}
+.facts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1px;background:rgba(200,147,58,.15);border:1px solid rgba(200,147,58,.15);margin-top:2.5rem;}
+.fact-card{background:rgba(255,255,255,.04);padding:1.5rem 1.6rem;transition:background .2s;}
+.fact-card:hover{background:rgba(255,255,255,.07);}
+.fact-card-era{font-family:'Zilla Slab',serif;font-size:.68rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem;}
+.fact-card-era::before{content:'';width:18px;height:1px;background:var(--gold);flex-shrink:0;}
+.fact-card h4{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--cream);margin-bottom:.5rem;}
+.fact-card p{font-size:.88rem;color:var(--stone-lt);line-height:1.7;}
+.fact-num{font-family:'Playfair Display',serif;font-size:2.2rem;font-weight:700;color:var(--gold-lt);display:block;line-height:1;margin-bottom:.2rem;}
+
+/* DAY TABS */
+#tagesplan{background:var(--parchment);}
+.day-tab-bar{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;border-bottom:2px solid var(--parchment-dk);margin-bottom:2.5rem;}
+.day-tab-bar::-webkit-scrollbar{display:none;}
+.dtab{flex-shrink:0;font-family:'Zilla Slab',serif;font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;padding:.75rem 1.1rem;border:none;background:transparent;color:var(--stone);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:color .2s,border-color .2s;white-space:nowrap;}
+.dtab:hover{color:var(--forest);}
+.dtab.active{color:var(--forest);border-bottom-color:var(--forest);}
+.day-panels .dpanel{display:none;}
+.day-panels .dpanel.active{display:block;}
+.day-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem;}
+@media(max-width:680px){.day-grid{grid-template-columns:1fr;}}
+.day-header{grid-column:1/-1;display:flex;align-items:flex-start;gap:1.2rem;padding:1.4rem 1.6rem;background:var(--forest);border-radius:3px;color:var(--cream);border-left:5px solid var(--gold);}
+.day-header-icon{font-size:1.9rem;line-height:1;margin-top:.1rem;flex-shrink:0;}
+.day-header h3{font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:700;color:var(--gold-lt);margin-bottom:.2rem;}
+.day-header p{font-size:.88rem;color:var(--parchment);line-height:1.6;font-style:italic;}
+
+/* CARDS */
+.card{background:var(--cream);border:1px solid var(--parchment-dk);border-radius:3px;padding:1.3rem 1.4rem;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.card.full{grid-column:1/-1;}
+.card-label{font-family:'Zilla Slab',serif;font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--oak);margin-bottom:.55rem;}
+.card h4{font-family:'Zilla Slab',serif;font-size:1rem;font-weight:600;color:var(--forest);margin-bottom:.4rem;}
+.card p,.card li{font-size:.88rem;color:var(--ink-mid);line-height:1.7;}
+.card ul{list-style:none;}
+.card ul li{padding:.3rem 0;border-bottom:1px solid var(--parchment-dk);display:flex;gap:.6rem;align-items:flex-start;}
+.card ul li:last-child{border-bottom:none;}
+.stop-pip{width:8px;height:8px;border-radius:50%;margin-top:.42rem;flex-shrink:0;}
+.pip-g{background:var(--forest-lt);}
+.pip-a{background:var(--gold);}
+.pip-r{background:var(--rust);}
+.pip-b{background:#3a6a9b;}
+.pip-o{background:#c87020;}
+
+/* KM/Zeit marker in route list */
+.stop-meta{font-size:.74rem;color:var(--stone);margin-left:auto;white-space:nowrap;padding-left:.4rem;flex-shrink:0;}
+
+.tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.7rem;}
+.tag{font-family:'Zilla Slab',serif;font-size:.68rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;padding:.2rem .6rem;border-radius:2px;border:1px solid transparent;}
+.tag-g{background:rgba(45,74,45,.1);color:var(--forest);border-color:rgba(45,74,45,.25);}
+.tag-a{background:rgba(200,147,58,.15);color:var(--oak);border-color:rgba(200,147,58,.4);}
+.tag-r{background:rgba(155,58,26,.1);color:var(--rust);border-color:rgba(155,58,26,.3);}
+.tag-b{background:rgba(58,106,155,.1);color:#2a5a8b;border-color:rgba(58,106,155,.3);}
+
+/* MAP */
+.map-wrap{grid-column:1/-1;border:1px solid var(--parchment-dk);border-radius:3px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.07);}
+.map-label{background:var(--forest);color:var(--gold-lt);font-family:'Zilla Slab',serif;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.13em;padding:.45rem .9rem;display:flex;align-items:center;gap:.5rem;}
+.leaflet-map{width:100%;height:370px;z-index:1;}
+
+/* ABEND CARD */
+.abend-row{display:flex;flex-direction:column;gap:.5rem;}
+.abend-item{background:var(--parchment);border-radius:3px;padding:.7rem 1rem;font-size:.86rem;}
+.abend-item strong{display:block;font-family:'Zilla Slab',serif;font-weight:600;font-style:normal;color:var(--forest);margin-bottom:.1rem;}
+.abend-item a{color:var(--oak);font-size:.78rem;text-decoration:none;border-bottom:1px dashed var(--oak);}
+.abend-item a:hover{color:var(--rust);}
+
+/* RESTAURANTS */
+#einkehr{background:var(--cream);}
+.rest-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1.1rem;margin-top:2.5rem;}
+.rest-card{background:var(--cream);border:1px solid var(--parchment-dk);border-radius:3px;border-top:3px solid var(--forest);padding:1.2rem 1.35rem;transition:box-shadow .2s,transform .2s;}
+.rest-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.1);transform:translateY(-2px);}
+.rest-card-name{font-family:'Zilla Slab',serif;font-size:.98rem;font-weight:600;color:var(--forest);margin-bottom:.2rem;}
+.rest-card-loc{font-size:.78rem;color:var(--stone);margin-bottom:.5rem;}
+.rest-card-desc{font-size:.86rem;color:var(--ink-mid);line-height:1.65;}
+.rest-links{margin-top:.7rem;display:flex;gap:.6rem;flex-wrap:wrap;}
+.rest-link{font-family:'Zilla Slab',serif;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--oak);text-decoration:none;border-bottom:1px solid var(--gold);padding-bottom:1px;transition:color .15s;}
+.rest-link:hover{color:var(--rust);}
+
+/* HIGHLIGHTS / TIPPS */
+#highlights{background:var(--parchment);}
+.hl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1.1rem;margin-top:2.5rem;}
+.hl-card{background:var(--cream);border:1px solid var(--parchment-dk);border-radius:3px;padding:1.2rem 1.35rem;}
+.hl-card-type{font-family:'Zilla Slab',serif;font-size:.66rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--oak);margin-bottom:.4rem;}
+.hl-card h4{font-family:'Zilla Slab',serif;font-size:.97rem;font-weight:600;color:var(--forest);margin-bottom:.35rem;}
+.hl-card p{font-size:.86rem;color:var(--ink-mid);line-height:1.65;}
+.hl-card a{color:var(--oak);font-size:.78rem;display:inline-block;margin-top:.5rem;text-decoration:none;border-bottom:1px dashed var(--gold);}
+.hl-card a:hover{color:var(--rust);}
+
+/* TIPPS */
+#tipps{background:var(--cream);}
+.tipps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1.1rem;margin-top:2.5rem;}
+.tipp{display:flex;gap:.9rem;padding:1.1rem 1.2rem;background:var(--cream);border:1px solid var(--parchment-dk);border-radius:3px;align-items:flex-start;}
+.tipp-icon{font-size:1.5rem;line-height:1;flex-shrink:0;}
+.tipp h4{font-family:'Zilla Slab',serif;font-size:.93rem;font-weight:600;color:var(--forest);margin-bottom:.25rem;}
+.tipp p{font-size:.85rem;color:var(--ink-mid);line-height:1.65;}
+
+/* FOOTER */
+footer{background:var(--ink);color:var(--stone-lt);text-align:center;padding:2.5rem 1.5rem;font-family:'Zilla Slab',serif;font-size:.8rem;letter-spacing:.04em;border-top:3px solid var(--gold);}
+footer strong{color:var(--gold-lt);}
+
+/* Leaflet */
+.leaflet-popup-content-wrapper{border-radius:3px;font-family:'Lora',serif;font-size:.84rem;box-shadow:0 2px 10px rgba(0,0,0,.2);}
+.leaflet-popup-content b{font-family:'Zilla Slab',serif;color:var(--forest);}
+.leaflet-popup-content a{color:var(--oak);font-size:.76rem;}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="#">🌲 Odenwald-Reise 2026</a>
+  <div class="nav-links">
+    <a href="#tagesplan">Tagesplan</a>
+    <a href="#fakten">Region</a>
+    <a href="#highlights">Highlights</a>
+    <a href="#einkehr">Einkehr</a>
+    <a href="#tipps">Tipps</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <svg class="hero-svg" viewBox="0 0 1440 320" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <g fill="#162416" opacity="0.7">
+      <polygon points="60,320 90,220 120,320"/><polygon points="75,320 100,200 125,320"/>
+      <polygon points="170,320 200,215 230,320"/><polygon points="310,320 345,200 380,320"/>
+      <polygon points="330,320 360,185 390,320"/><polygon points="450,320 480,210 510,320"/>
+      <polygon points="540,320 575,195 610,320"/><polygon points="580,320 610,180 640,320"/>
+      <polygon points="690,320 720,205 750,320"/><polygon points="730,320 760,190 790,320"/>
+      <polygon points="820,320 855,200 890,320"/><polygon points="910,320 945,185 980,320"/>
+      <polygon points="1000,320 1035,210 1070,320"/><polygon points="1100,320 1130,195 1160,320"/>
+      <polygon points="1130,320 1160,180 1190,320"/><polygon points="1250,320 1285,205 1320,320"/>
+      <polygon points="1350,320 1385,190 1420,320"/>
+    </g>
+    <g fill="#1e2e1e">
+      <polygon points="0,320 40,200 80,320"/><polygon points="20,320 55,175 90,320"/>
+      <polygon points="140,320 185,165 230,320"/><polygon points="260,320 300,180 340,320"/>
+      <polygon points="400,320 440,158 480,320"/><polygon points="460,320 500,170 540,320"/>
+      <polygon points="620,320 665,160 710,320"/><polygon points="660,320 700,148 740,320"/>
+      <polygon points="780,320 820,168 860,320"/><polygon points="870,320 910,155 950,320"/>
+      <polygon points="970,320 1010,165 1050,320"/><polygon points="1060,320 1095,150 1130,320"/>
+      <polygon points="1170,320 1210,160 1250,320"/><polygon points="1230,320 1265,145 1300,320"/>
+      <polygon points="1320,320 1360,162 1400,320"/><polygon points="1380,320 1420,150 1460,320"/>
+    </g>
+    <rect x="0" y="295" width="1440" height="25" fill="#1e2e1e"/>
+  </svg>
+  <div class="hero-content">
+    <div class="hero-badge">Bayerischer Odenwald · September 2026</div>
+    <h1 class="hero-title">Amorbach<br><span>im Odenwald</span></h1>
+    <p class="hero-sub">Wandern, Einkehren &amp; gutes Beisammensein — 8 Freunde, 7 Tage, unzählige Erinnerungen</p>
+
+    <div class="countdown-wrap">
+      <div class="countdown-label">Abreise in</div>
+      <div class="countdown-grid">
+        <div class="cd-cell"><span class="cd-val" id="cd-d">--</span><span class="cd-lbl">Tagen</span></div>
+        <div class="cd-sep">:</div>
+        <div class="cd-cell"><span class="cd-val" id="cd-h">--</span><span class="cd-lbl">Stunden</span></div>
+        <div class="cd-sep">:</div>
+        <div class="cd-cell"><span class="cd-val" id="cd-m">--</span><span class="cd-lbl">Minuten</span></div>
+        <div class="cd-sep">:</div>
+        <div class="cd-cell"><span class="cd-val" id="cd-s">--</span><span class="cd-lbl">Sekunden</span></div>
+      </div>
+    </div>
+
+    <div class="hero-stats">
+      <div class="hero-stat"><span class="hero-stat-val">8</span><span class="hero-stat-lbl">Wanderer</span></div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat"><span class="hero-stat-val">7</span><span class="hero-stat-lbl">Tage</span></div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat"><span class="hero-stat-val">4</span><span class="hero-stat-lbl">Touren</span></div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat"><span class="hero-stat-val">52</span><span class="hero-stat-lbl">km</span></div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat"><span class="hero-stat-val">1</span><span class="hero-stat-lbl">Brauerei</span></div>
+    </div>
+  </div>
+  <div class="scroll-hint"><span></span></div>
+</section>
+
+<!-- OVERVIEW STRIP -->
+<div class="overview-strip">
+  <div class="overview-grid">
+    <div class="overview-cell"><div class="overview-cell-icon">🏨</div><span class="overview-cell-val">Emichs</span><div class="overview-cell-lbl">Hotel Amorbach</div></div>
+    <div class="overview-cell"><div class="overview-cell-icon">📅</div><span class="overview-cell-val">6.–12.</span><div class="overview-cell-lbl">September 2026</div></div>
+    <div class="overview-cell"><div class="overview-cell-icon">🥾</div><span class="overview-cell-val">max. 15</span><div class="overview-cell-lbl">km pro Tour</div></div>
+    <div class="overview-cell"><div class="overview-cell-icon">🍺</div><span class="overview-cell-val">Faust</span><div class="overview-cell-lbl">Brauereiführung</div></div>
+    <div class="overview-cell"><div class="overview-cell-icon">🍷</div><span class="overview-cell-val">1</span><div class="overview-cell-lbl">Weinprobe</div></div>
+    <div class="overview-cell"><div class="overview-cell-icon">🏰</div><span class="overview-cell-val">3</span><div class="overview-cell-lbl">Burgen &amp; Ruinen</div></div>
+  </div>
+</div>
+
+<!-- TAGESPLAN -->
+<section id="tagesplan">
+  <div class="section-inner">
+    <div class="section-label">Reiseprogramm</div>
+    <h2 class="section-title">Tagesplan</h2>
+    <p class="section-intro">Vier Wandertage, ein Ausflugstag, zwei Ruhetage — jeder Tag mit Karte, Wegpunkten mit Kilometern &amp; Zeiten sowie Einkehrtipps.</p>
+    <div style="margin-top:2.5rem">
+      <div class="day-tab-bar">
+        <button class="dtab active" onclick="showDay(0)">So 6.9 · Anreise</button>
+        <button class="dtab" onclick="showDay(1)">Mo 7.9 · Quellenweg</button>
+        <button class="dtab" onclick="showDay(2)">Di 8.9 · Gotthardsberg</button>
+        <button class="dtab" onclick="showDay(3)">Mi 9.9 · Miltenberg</button>
+        <button class="dtab" onclick="showDay(4)">Do 10.9 · Wildenberg</button>
+        <button class="dtab" onclick="showDay(5)">Fr 11.9 · Heunensäulen</button>
+        <button class="dtab" onclick="showDay(6)">Sa 12.9 · Abreise</button>
+      </div>
+      <div class="day-panels">
+
+        <!-- TAG 0 ANREISE -->
+        <div class="dpanel active" id="dp0">
+          <div class="day-grid">
+            <div class="day-header"><div class="day-header-icon">🚗</div><div><h3>Sonntag, 6. September — Anreise &amp; Ankommen</h3><p>Check-in im Emichs Hotel, Altstadtrundgang, Willkommensabend. Kein Wandertag.</p></div></div>
+            <div class="card"><div class="card-label">🕐 Nachmittag</div><h4>Altstadtrundgang Amorbach</h4><p>Spaziergang durch die Barockstadt: Fürstliche Abteikirche (Rokoko, ~1250 Jahre Geschichte), Templerhaus von 1291 — ältestes erhaltenes Fachwerkhaus Bayerns, Schlossplatz &amp; Marktgassen.</p><div class="tags"><span class="tag tag-a">Ruhetag</span><span class="tag tag-b">Stadtrundgang</span></div></div>
+            <div class="card"><div class="card-label">🍷 Abend</div><h4>Willkommensabend</h4>
+              <div class="abend-row" style="margin-top:.5rem">
+                <div class="abend-item"><strong>Stangs Küche, Amorbach</strong>Hotelpartner, fußläufig, regionale &amp; mediterrane Küche, Biergarten.<br><a href="https://www.amorbach.de/einkaufen-geniessen/restaurants/" target="_blank">→ Restaurantliste Amorbach</a></div>
+                <div class="abend-item"><strong>Gasthaus Faßstüble, Amorbach</strong>Hausgemachte fränkische Spezialitäten &amp; Apfelwein in der Altstadt.<br><a href="https://www.amorbach.de/einkaufen-geniessen/restaurants/" target="_blank">→ Restaurantliste Amorbach</a></div>
+              </div>
+            </div>
+            <div class="map-wrap full"><div class="map-label">📍 Amorbach — Ausgangspunkt der Reise</div><div id="map0" class="leaflet-map"></div></div>
+          </div>
+        </div>
+
+        <!-- TAG 1 QUELLENWEG -->
+        <div class="dpanel" id="dp1">
+          <div class="day-grid">
+            <div class="day-header"><div class="day-header-icon">🥾</div><div><h3>Montag, 7. September — Quellenweg Beuchen</h3><p>Offizieller Qualitätswanderweg A3, ~15 km. Panoramablicke, historische Quellen, zwei Einkehrmöglichkeiten inklusive Brennerei.</p></div></div>
+            <div class="card"><div class="card-label">🗺️ Route &amp; Strecke</div><h4>Quellenweg Amorbach-Beuchen (A3)</h4><p>Rundweg durch den Höhenort Beuchen, vorbei an romantischen Quellen, Grenzsteinen des einstigen Königreichs Bayern und dem Naturdenkmal Eiche. Panoramaliege mit Weitblick am Waldrand.</p><div class="tags"><span class="tag tag-g">~15 km</span><span class="tag tag-g">~380 Hm</span><span class="tag tag-g">~4,5 Std.</span><span class="tag tag-a">Mittel</span></div></div>
+            <div class="card"><div class="card-label">📍 Wegpunkte mit km &amp; Zeit</div>
+              <ul>
+                <li><span class="stop-pip pip-g"></span><span><strong>Start:</strong> Amorbach Marktplatz</span><span class="stop-meta">0 km · 0:00</span></li>
+                <li><span class="stop-pip pip-b"></span><span>Amorsbrunn-Kapelle — romanische Wallfahrtskapelle</span><span class="stop-meta">2 km · 0:30</span></li>
+                <li><span class="stop-pip pip-b"></span><span>Aufstieg Richtung Höhendorf Beuchen</span><span class="stop-meta">5 km · 1:30</span></li>
+                <li><span class="stop-pip pip-a"></span><span>🍺 <strong>Einkehr 1:</strong> Brennerei Bauer — Wildsautropfen-Verkostung, geführte Brennerei-Besichtigung möglich</span><span class="stop-meta">8 km · 2:20</span></li>
+                <li><span class="stop-pip pip-a"></span><span>🍽️ <strong>Einkehr 2:</strong> Gasthaus Zum Brandweiher — Odenwald-Spezialitäten, Wildgerichte, Terrasse</span><span class="stop-meta">9 km · 2:45</span></li>
+                <li><span class="stop-pip pip-b"></span><span>Panoramaliege Waldrand — Weitblick ins Mud-Tal</span><span class="stop-meta">11 km · 3:15</span></li>
+                <li><span class="stop-pip pip-g"></span><span><strong>Ziel:</strong> Rückkehr Amorbach Marktplatz</span><span class="stop-meta">15 km · 4:30</span></li>
+              </ul>
+            </div>
+            <div class="map-wrap full"><div class="map-label">🗺️ Quellenweg — Amorbach · Amorsbrunn · Beuchen · zurück</div><div id="map1" class="leaflet-map"></div></div>
+            <div class="card full"><div class="card-label">🌙 Abendempfehlung</div>
+              <div class="abend-row">
+                <div class="abend-item"><strong>Erlebnisbahnhof Gleis 1, Amorbach</strong>Rustikales Gasthaus, herzhafte Küche, großer Biergarten — beliebt nach Wandertagen.<br><a href="https://www.amorbach.de/einkaufen-geniessen/restaurants/" target="_blank">→ Amorbach Restaurants</a></div>
+                <div class="abend-item"><strong>Stangs Küche, Amorbach</strong>Regionale Küche, Tagesgericht. Reservierung für 8 Personen vorab empfohlen.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAG 2 GOTTHARDSBERG -->
+        <div class="dpanel" id="dp2">
+          <div class="day-grid">
+            <div class="day-header"><div class="day-header-icon">🏔️</div><div><h3>Dienstag, 8. September — Gotthardsberg &amp; 7-Täler-Blick</h3><p>Aufstieg zur Gotthardsruine (302 m) — der bekannteste Aussichtspunkt des Odenwaldes mit Blick in sieben Täler.</p></div></div>
+            <div class="card"><div class="card-label">🗺️ Route &amp; Strecke</div><h4>Gotthardsberg-Rundweg</h4><p>Vom Marktplatz über Waldwege auf den Gotthardsberg. Begehbarer Turm der Gotthardsruine — Reste einer dreischiffigen Pfeilerbasilika des 13. Jahrhunderts. Abstieg durch das malerische Reuenthal. Kürzere Variante über Weilbach: 7 km.</p><div class="tags"><span class="tag tag-g">~10 km</span><span class="tag tag-g">~300 Hm</span><span class="tag tag-g">~3 Std.</span><span class="tag tag-a">Mittel</span><span class="tag tag-b">Historisch</span></div></div>
+            <div class="card"><div class="card-label">📍 Wegpunkte mit km &amp; Zeit</div>
+              <ul>
+                <li><span class="stop-pip pip-g"></span><span><strong>Start:</strong> Amorbach Marktplatz</span><span class="stop-meta">0 km · 0:00</span></li>
+                <li><span class="stop-pip pip-b"></span><span>Aufstieg Gotthardsweg — Waldpfad, stetig ansteigend</span><span class="stop-meta">2 km · 0:40</span></li>
+                <li><span class="stop-pip pip-r"></span><span>🏰 <strong>Highlight:</strong> Gotthardsruine (302 m) — Turmbegehung, 7-Täler-Panorama</span><span class="stop-meta">4 km · 1:20</span></li>
+                <li><span class="stop-pip pip-a"></span><span>🍽️ <strong>Einkehr:</strong> Rastplatz / Wanderbank am Gotthard — Mitgebrachtes, Aussicht genießen</span><span class="stop-meta">4,5 km · 1:35</span></li>
+                <li><span class="stop-pip pip-b"></span><span>Abstieg durch Reuenthal — malerisches Waldtal</span><span class="stop-meta">7 km · 2:15</span></li>
+                <li><span class="stop-pip pip-a"></span><span>🍽️ <strong>Einkehr opt.:</strong> Weilbach — Weilbacher Schnitzelhaus oder Gasthäuser im Ort</span><span class="stop-meta">8 km · 2:35</span></li>
+                <li><span class="stop-pip pip-g"></span><span><strong>Ziel:</strong> Rückkehr Amorbach</span><span class="stop-meta">10 km · 3:00</span></li>
+              </ul>
+            </div>
+            <div class="map-wrap full"><div class="map-label">🗺️ Gotthardsberg — Amorbach · Ruine (302 m) · Reuenthal</div><div id="map2" class="leaflet-map"></div></div>
+            <div class="card full"><div class="card-label">🌙 Abendempfehlung</div>
+              <div class="abend-row">
+                <div class="abend-item"><strong>Café Schlossmühle, Amorbach</strong>Traditionelle Bäckerei-Café-Kultur mit Kuchen &amp; regionaler Küche, direkt am Schlossplatz.<br><a href="https://www.bayerischer-odenwald.de" target="_blank">→ Bayerischer Odenwald Gastronomie</a></div>
+                <div class="abend-item"><strong>Brauerei-Gasthof „Zum Riesen", Miltenberg</strong>Brauerei-Gasthof des Brauhaus Faust — frisch gezapftes Schwarzviertler, fränkische Küche.<br><a href="https://www.riesen-miltenberg.de" target="_blank">→ riesen-miltenberg.de</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAG 3 MILTENBERG -->
+        <div class="dpanel" id="dp3">
+          <div class="day-grid">
+            <div class="day-header"><div class="day-header-icon">🍺</div><div><h3>Mittwoch, 9. September — Ausflugstag Miltenberg</h3><p>Freier Tag in Miltenbergs mittelalterlicher Altstadt: Brauereiführung Brauhaus Faust + Frankenwein-Probe am Nachmittag.</p></div></div>
+            <div class="card"><div class="card-label">🏰 Vormittag — Altstadt</div><h4>Miltenberg Altstadt &amp; Burg</h4><p>Spaziergang durch das „Schnatterloch" (Marktplatz mit Brunnen von 1583), Burg Mildenburg mit Stadtmuseum, Fachwerkhäuser entlang der Mainpromenade. Kaffee &amp; Kuchen am Alten Markt.</p><div class="tags"><span class="tag tag-a">Kein Wandertag</span><span class="tag tag-b">~7 km Autofahrt</span></div></div>
+            <div class="card"><div class="card-label">🍺 Nachmittag — Brauereiführung</div><h4>Brauhaus Faust Miltenberg</h4><p>Die älteste Brauerei im Rhein-Main-Gebiet bietet Führungen durch Sudhaus, Gärkeller und die fackelbeleuchtete Schatzkapelle. Malz kosten, Brauereigeschichte erleben. <strong>Für Gruppen bis 50 Personen buchbar, Dauer: 1,5–3,5 Std., ab 12,90 € / Person.</strong></p><div class="tags"><span class="tag tag-r">Brauereiführung</span><span class="tag tag-g">Do + So 14 Uhr</span></div></div>
+            <div class="card"><div class="card-label">🍷 Nachmittag — Weinprobe</div><h4>„Flaniern, Probiern, Kapiern"</h4><p>Frankenwein-Stadtführung durch Miltenberg, 5 regionale Weine, Brot &amp; Weingebäck. Privat buchbar: <strong>18 € / Person</strong> (ab 6 Pers.). Oder: St. Kilian Kellerei im Gewölbekeller von 1482.</p><div class="tags"><span class="tag tag-r">Weinprobe</span><span class="tag tag-a">18 € / Pers.</span></div></div>
+            <div class="map-wrap full"><div class="map-label">🗺️ Miltenberg — Altstadt, Brauerei Faust &amp; Weinprobe-Orte</div><div id="map3" class="leaflet-map"></div></div>
+            <div class="card full"><div class="card-label">🌙 Abend in Miltenberg</div>
+              <div class="abend-row">
+                <div class="abend-item"><strong>Brauerei-Gasthof „Zum Riesen", Miltenberg</strong>Frisch gezapftes Faust-Bier (Schwarzviertler, Kräusen, Hefeweizen), fränkische Küche.<br><a href="https://www.riesen-miltenberg.de" target="_blank">→ riesen-miltenberg.de</a></div>
+                <div class="abend-item"><strong>Weinhaus Am Alten Markt, Miltenberg</strong>Fachwerkhaus ca. 1500, Frankenwein direkt am Schnatterloch — Abschluss des Ausflugstags.<br><a href="https://churfranken.de" target="_blank">→ Miltenberg Gastronomie</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAG 4 WILDENBERG -->
+        <div class="dpanel" id="dp4">
+          <div class="day-grid">
+            <div class="day-header"><div class="day-header-icon">🏰</div><div><h3>Donnerstag, 10. September — Burgruine Wildenberg</h3><p>Die anspruchsvollste Tour der Woche: Auf dem Nibelungensteig zur nur zu Fuß erreichbaren Burgruine Wildenberg, zurück über das Geotop des Jahres.</p></div></div>
+            <div class="card"><div class="card-label">🗺️ Route &amp; Strecke</div><h4>Nibelungensteig — Preunschen · Wildenberg · Zittenfeld</h4><p>Vom Watterbacher Haus in Preunschen durch Hochwald zur Burgruine Wildenberg auf dem Bergsporn über dem Mud-Tal. Nur zu Fuß erreichbar. Panorama über das Tal. Rückweg über die Zittenfeldener Quelle (Geotop des Jahres 2015).</p><div class="tags"><span class="tag tag-g">~14 km</span><span class="tag tag-g">~400 Hm</span><span class="tag tag-g">~4,5 Std.</span><span class="tag tag-r">Anspruchsvoll</span></div></div>
+            <div class="card"><div class="card-label">📍 Wegpunkte mit km &amp; Zeit</div>
+              <ul>
+                <li><span class="stop-pip pip-o"></span><span>Shuttle/PKW nach <strong>Preunschen</strong> (~10 km von Amorbach)</span><span class="stop-meta">0 km · 0:00</span></li>
+                <li><span class="stop-pip pip-a"></span><span>🍽️ <strong>Einkehr 1:</strong> Watterbacher Haus — Odenwälder Waldmuseum, Gaststätte, Rast vor dem Aufstieg</span><span class="stop-meta">0,5 km · 0:10</span></li>
+                <li><span class="stop-pip pip-b"></span><span>Aufstieg Nibelungensteig — Hochwald, steil</span><span class="stop-meta">4 km · 1:20</span></li>
+                <li><span class="stop-pip pip-r"></span><span>🏰 <strong>Highlight:</strong> Burgruine Wildenberg — Panorama übers Mud-Tal, historisch bedeutend</span><span class="stop-meta">7 km · 2:20</span></li>
+                <li><span class="stop-pip pip-b"></span><span>Rückweg über Hochebene &amp; Waldwege</span><span class="stop-meta">10 km · 3:15</span></li>
+                <li><span class="stop-pip pip-a"></span><span>💧 <strong>Highlight:</strong> Zittenfeldener Quelle — Geotop des Jahres 2015, Rast</span><span class="stop-meta">12 km · 3:50</span></li>
+                <li><span class="stop-pip pip-g"></span><span><strong>Ziel:</strong> Rückkehr Preunschen / Shuttle Amorbach</span><span class="stop-meta">14 km · 4:30</span></li>
+              </ul>
+            </div>
+            <div class="map-wrap full"><div class="map-label">🗺️ Nibelungensteig — Preunschen · Burgruine Wildenberg · Zittenfeld</div><div id="map4" class="leaflet-map"></div></div>
+            <div class="card full"><div class="card-label">🌙 Abendempfehlung</div>
+              <div class="abend-row">
+                <div class="abend-item"><strong>Erlebnisbahnhof Gleis 1, Amorbach</strong>Herzhafte Wandererküche, Biergarten, gemütlich nach langer Tour. Reservierung empfohlen.<br><a href="https://www.amorbach.de/einkaufen-geniessen/restaurants/" target="_blank">→ Amorbach Restaurants</a></div>
+                <div class="abend-item"><strong>Gasthaus „Zur Post", Reichartshausen</strong>Fränkische Küche, Biergarten, Amorbacher Stadtteil — etwas ruhiger, für Gruppen geeignet.<br><a href="https://www.amorbach.de/einkaufen-geniessen/restaurants/" target="_blank">→ Amorbach Restaurants</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAG 5 HEUNESÄULEN -->
+        <div class="dpanel" id="dp5">
+          <div class="day-grid">
+            <div class="day-header"><div class="day-header-icon">🪨</div><div><h3>Freitag, 11. September — Waldromantikweg &amp; Heunensäulen</h3><p>Der gemächlichste Wandertag: Durch Wald &amp; Streuobstwiesen zu den rätselhaften Heunensäulen und zur Edelobstbrennerei Bauer.</p></div></div>
+            <div class="card"><div class="card-label">🗺️ Route &amp; Strecke</div><h4>Amorsbrunn – Mainbullau – Heunensäulen – Rüdenau</h4><p>Start an der Amorsbrunn-Kapelle (2 km von Amorbach). Über Mainbullau zu den geheimnisvollen Heunensäulen im Wald — nie fertiggestellte mittelalterliche Sandsteinsäulen. Ziel: Rüdenau mit Einkehrmöglichkeit und Rückfahrt per Bus/Shuttle.</p><div class="tags"><span class="tag tag-g">~13 km</span><span class="tag tag-g">~300 Hm</span><span class="tag tag-g">~3,5 Std.</span><span class="tag tag-a">Leicht-mittel</span></div></div>
+            <div class="card"><div class="card-label">📍 Wegpunkte mit km &amp; Zeit</div>
+              <ul>
+                <li><span class="stop-pip pip-g"></span><span><strong>Start:</strong> Amorsbrunn-Kapelle, Otterbachtal</span><span class="stop-meta">0 km · 0:00</span></li>
+                <li><span class="stop-pip pip-a"></span><span>🍽️ <strong>Einkehr 1:</strong> Biohof Eck, Mainbullau — Gruppenreservierung vorab nötig!</span><span class="stop-meta">5 km · 1:30</span></li>
+                <li><span class="stop-pip pip-b"></span><span>Kirche St. Katharina, Mainbullau — romanische Dorfkirche</span><span class="stop-meta">5,5 km · 1:40</span></li>
+                <li><span class="stop-pip pip-r"></span><span>🪨 <strong>Highlight:</strong> Heunensäulen — rätselhafte mittelalterliche Sandsteinsäulen im Wald</span><span class="stop-meta">8 km · 2:20</span></li>
+                <li><span class="stop-pip pip-a"></span><span>🥃 <strong>Einkehr 2:</strong> Edelobstbrennerei Bauer, Amorbach — Wildsautropfen, geführte Brennereibesichtigung, Schnäpse &amp; Liköre, Verkostung in der Schnapsklause</span><span class="stop-meta">11 km · 3:05</span></li>
+                <li><span class="stop-pip pip-g"></span><span><strong>Ziel:</strong> Rüdenau / Bus oder Shuttle zurück nach Amorbach</span><span class="stop-meta">13 km · 3:30</span></li>
+              </ul>
+            </div>
+            <div class="map-wrap full"><div class="map-label">🗺️ Waldromantikweg — Amorsbrunn · Mainbullau · Heunensäulen · Rüdenau</div><div id="map5" class="leaflet-map"></div></div>
+            <div class="card full"><div class="card-label">🌙 Abschlussabend</div>
+              <div class="abend-row">
+                <div class="abend-item"><strong>Weinhaus Am Alten Markt, Miltenberg</strong>Fränkischer Abschlussabend in historischem Fachwerkambiente — gemeinsames Finale der Reise.<br><a href="https://churfranken.de" target="_blank">→ Miltenberg Gastronomie</a></div>
+                <div class="abend-item"><strong>Häckerwirtschaft Weingut Knapp, Miltenberg</strong>(April–Okt.) Spundekäs, Handkäse mit Musik, Frankenwein direkt vom Winzer seit 1890.<br><a href="https://churfranken.de/genuss-wein/heckerwirtschaften/" target="_blank">→ Häckerwirtschaften</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAG 6 ABREISE -->
+        <div class="dpanel" id="dp6">
+          <div class="day-grid">
+            <div class="day-header"><div class="day-header-icon">👋</div><div><h3>Samstag, 12. September — Abreise</h3><p>Letztes ausgiebiges Frühstücksbuffet, Abschied von Amorbach, gemütliche Heimfahrt.</p></div></div>
+            <div class="card"><div class="card-label">☕ Morgen</div><h4>Frühstück &amp; Abschied</h4><p>Emichs Hotel ist bekannt für sein reichhaltiges Frühstücksbuffet — ausreichend Zeit einplanen. Letzter Spaziergang durch die Amorbach Altstadt, Abteikirche noch einmal besuchen.</p></div>
+            <div class="card"><div class="card-label">🚗 Abreise</div><h4>Check-out &amp; Heimfahrt</h4><p>Individueller Aufbruch nach dem Check-out. <strong>Tipp:</strong> Mittagsstopp in Miltenberg am Mainufer — z.B. Brauerei-Gasthof Zum Riesen oder Weinhaus Am Alten Markt.</p></div>
+            <div class="map-wrap full"><div class="map-label">📍 Gesamtübersicht — alle Orte der Reise</div><div id="map6" class="leaflet-map"></div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAKTEN REGION -->
+<section id="fakten">
+  <div class="section-inner">
+    <div class="section-label">Geschichte &amp; Geographie</div>
+    <h2 class="section-title">Zahlen, Daten &amp; Fakten</h2>
+    <p class="section-intro">Der Bayerische Odenwald ist eine der geschichtsreichsten Mittelgebirgslandschaften Deutschlands — von den Kelten über die Römer, die Benediktiner bis zu den Weltkriegen.</p>
+    <div class="facts-grid">
+
+      <div class="fact-card">
+        <div class="fact-card-era">Um 720–734 n. Chr.</div>
+        <h4>Gründung Kloster Amorbach</h4>
+        <p>Die Benediktinerabtei Amorbach gehört zu den ältesten Klöstern östlich des Rheins — neben der Reichenau eine der frühesten Klostergründungen im mainfränkischen Raum. Gegründet wurde sie durch Abt Amor am Fuße des späteren Gotthardsbergs, dem früheren fränkischen Militärstützpunkt „Frankenberg". Vier Benediktinerklöster hatten die Aufgabe, den Odenwald zu erschließen: Lorsch, Fulda, Amorbach und Mosbach.</p>
+      </div>
+
+      <div class="fact-card">
+        <div class="fact-card-era">1253</div>
+        <h4>Stadtrecht Amorbach</h4>
+        <p>Im Jahr 1253 erhielt Amorbach das Stadtrecht. Die Stadt liegt im Dreiländereck Bayern, Hessen und Baden-Württemberg auf 150–506 m Höhe im Mudtal und zählt heute knapp <span class="fact-num">4.000</span> Einwohner. Das älteste erhaltene Fachwerkhaus Bayerns — das sogenannte Templerhaus — stammt aus dem Jahr 1291 und steht mitten in der Altstadt.</p>
+      </div>
+
+      <div class="fact-card">
+        <div class="fact-card-era">13. Jahrhundert</div>
+        <h4>Burgruine Wildenberg &amp; keltischer Ringwall</h4>
+        <p>Die Burgruine Wildenberg (Wildenburg) thront auf einem Bergsporn über dem Mud-Tal und ist eines der markantesten mittelalterlichen Bauwerke der Region. Im weiteren Umland finden sich keltische Ringwallanlagen aus der Eisenzeit (z.B. bei Freudenberg), die die jahrtausendealte Besiedlung des Odenwaldes bezeugen.</p>
+      </div>
+
+      <div class="fact-card">
+        <div class="fact-card-era">1782</div>
+        <h4>Größte Orgel der Welt</h4>
+        <p>Die Abteikirche Amorbach erhielt 1782 die seinerzeit größte Orgel der Welt — erbaut von den Brüdern Stumm aus dem Hunsrück. Das Werk umfasst über <span class="fact-num">5.000</span> Pfeifen und ein Glockenspiel. Die lichtdurchflutete Rokoko-Kirchenarchitektur entstand unter Beteiligung der Wessobrunner Stuckatoren Feichtmayr &amp; Übelher sowie des Freskisten Matthäus Günther aus Augsburg.</p>
+      </div>
+
+      <div class="fact-card">
+        <div class="fact-card-era">1803</div>
+        <h4>Säkularisation &amp; Fürstentum Leiningen</h4>
+        <p>Nach über 1.000 Jahren wurde die Benediktinerabtei 1803 säkularisiert. Als Entschädigung für den Verlust ihrer Rheinpfälzer Ländereien erhielt die Familie Leiningen den Klosterbesitz. Das Fürstenhaus zu Leiningen residiert bis heute in Amorbach — Abteikirche, Bibliothek und Grüner Saal sind in fürstlichem Besitz.</p>
+      </div>
+
+      <div class="fact-card">
+        <div class="fact-card-era">1930er Jahre</div>
+        <h4>Sperrlinie Odenwald–Miltenberg</h4>
+        <p>Als Bindeglied zwischen der Neckar-Enz-Stellung im Süden und der Wetterau-Main-Tauber-Stellung im Norden wurde die <strong>Sperrlinie Odenwald–Miltenberg</strong> geplant. Die Sperrlinie Eberbach–Miltenberg verlief durch Kirchzell, Amorbach und Weilbach. Bunkerpläne wurden vorbereitet, aber nie vollständig umgesetzt. Im Frühjahr 1945 überquerten amerikanische Truppen rasch den Odenwald — die Befestigungslinie spielte keine militärische Rolle mehr.</p>
+      </div>
+
+      <div class="fact-card">
+        <div class="fact-card-era">Seit 1971</div>
+        <h4>Brennerei Bauer &amp; Wildsautropfen</h4>
+        <p>Die Edelobstbrennerei Bauer in Amorbach produziert seit 1971 ausgezeichnete Spirituosen, darunter die einzigartigen <em>Wildsautropfen</em> (Himbeer, Kräuter, Williams, Nuss) — ein Unikat auf dem europäischen Spirituosenmarkt. Geführte Brennereibesichtigungen mit Verkostung in der Schnapsklause sind buchbar.</p>
+      </div>
+
+      <div class="fact-card">
+        <div class="fact-card-era">Seit ~1654 (urkundl.)</div>
+        <h4>Brauhaus Faust Miltenberg</h4>
+        <p>Das Brauhaus Faust ist die <strong>älteste Brauerei im Rhein-Main-Gebiet</strong>. Im historischen Schwarzviertel Miltenbergs gebraut, haben die Bier-Spezialitäten (Schwarzviertler, Kräusen, Jahrgangsbock, Eisbock) zahlreiche nationale und internationale Auszeichnungen gewonnen. Erlebnisführungen für bis zu 50 Personen buchbar.</p>
+      </div>
+
+      <div class="fact-card">
+        <div class="fact-card-era">Geologie &amp; Natur</div>
+        <h4>UNESCO Geo-Naturpark Bergstraße-Odenwald</h4>
+        <p>Die gesamte Region liegt im UNESCO Geo-Naturpark Bergstraße-Odenwald. Der Odenwald besteht aus Buntsandstein und Kristallingestein und prägt die typischen roten Sandsteinbauten. Die Zittenfeldener Quelle wurde 2015 zum Geotop des Jahres gekürt. Höchster Punkt Amorbachs: <span class="fact-num">506 m</span> auf der Boxbrunner Höhe.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- HIGHLIGHTS -->
+<section id="highlights">
+  <div class="section-inner">
+    <div class="section-label">Besondere Erlebnisse</div>
+    <h2 class="section-title">Highlights &amp; Ausflüge</h2>
+    <p class="section-intro">Brennerei, Brauerei, Weinprobe — und ein geschichtliches Kuriosum aus dem Zweiten Weltkrieg.</p>
+    <div class="hl-grid">
+      <div class="hl-card">
+        <div class="hl-card-type">🥃 Brennerei · Mo 7.9. auf Route</div>
+        <h4>Edelobstbrennerei Bauer, Amorbach</h4>
+        <p>Geführte Besichtigung der feinen Destille mit anschließender Verkostung in der gemütlichen Schnapsklause. Spezialität: Wildsautropfen in 5 Varianten — einzigartig auf dem europäischen Spirituosenmarkt. Seit 1971, direkt auf der Quellenweg-Route in Beuchen.</p>
+        <a href="https://www.bayerischer-odenwald.de/detail/id=5f2003dc9969277a1ed2cc0d" target="_blank">→ Infos Brennerei Bauer</a>
+      </div>
+      <div class="hl-card">
+        <div class="hl-card-type">🍺 Brauerei · Mi 9.9. in Miltenberg</div>
+        <h4>Brauhaus Faust, Miltenberg</h4>
+        <p>Älteste Brauerei im Rhein-Main-Gebiet. Führung durch Sudhaus, Gärkeller und die fackelbeleuchtete Schatzkapelle. Malz kosten, Craft-Biere probieren. Für Gruppen bis 50 Personen buchbar, Do &amp; So 14 Uhr (öffentl.) oder Wunschtermin. Ab 12,90 € / Person.</p>
+        <a href="https://faust.de/brauhauserlebnis/erlebnisfuehrungen/" target="_blank">→ Brauereiführungen buchen</a>
+      </div>
+      <div class="hl-card">
+        <div class="hl-card-type">🍷 Weinprobe · Mi 9.9. in Miltenberg</div>
+        <h4>Frankenwein-Stadtführung Miltenberg</h4>
+        <p>„Flaniern, Probiern, Kapiern" — geführte Weinprobe durch die Altstadt. 5 Frankenweine (Silvaner, Müller-Thurgau, Bürgstädter Spätburgunder), Brot, Weingebäck. Privat buchbar: 18 € / Person ab 6 Pers. Alternative: St. Kilian Kellerei im Gewölbekeller von 1482.</p>
+        <a href="https://www.miltenberg.de" target="_blank">→ Miltenberg Tourismus</a>
+      </div>
+      <div class="hl-card">
+        <div class="hl-card-type">🏰 Mittelalter · Do 10.9. auf Route</div>
+        <h4>Burgruine Wildenberg (Wildenburg)</h4>
+        <p>Nur zu Fuß erreichbare Burgruine auf dem Bergsporn über dem Mud-Tal. Einer der eindrucksvollsten mittelalterlichen Orte des Odenwaldes — umso wertvoller, weil kein Auto bis dorthin kommt. Führungen buchbar über das Watterbacher Haus (Odenwälder Waldmuseum).</p>
+        <a href="https://www.bayerischer-odenwald.de" target="_blank">→ Bayerischer Odenwald</a>
+      </div>
+      <div class="hl-card">
+        <div class="hl-card-type">🪖 Geschichte · Odenwald</div>
+        <h4>Sperrlinie Odenwald–Miltenberg</h4>
+        <p>Die geplante, aber nie vollständig ausgebaute Nazi-Befestigungslinie verlief direkt durch Kirchzell, Amorbach und Weilbach — also mitten durch unser Wandergebiet. Einzelne Beobachtungsposten und Relikte der Wehrmacht-Planungen sind in der Region erhalten. Historisch spannend: Im April 1945 rückten US-Truppen so schnell durch den Odenwald vor, dass die Linie militärisch bedeutungslos blieb.</p>
+        <a href="https://de.wikipedia.org/wiki/Neckar-Enz-Stellung" target="_blank">→ Wikipedia: Neckar-Enz-Stellung</a>
+      </div>
+      <div class="hl-card">
+        <div class="hl-card-type">🪨 Geologie · Fr 11.9. auf Route</div>
+        <h4>Heunensäulen bei Rüdenau</h4>
+        <p>Rätselhafte mittelalterliche Sandsteinsäulen im Wald bei Miltenberg — nie fertiggestellt, nie vollständig erklärt. Vermutlich als Baumaterial für eine Kirche oder Burg gehauen und im Wald liegengelassen. Ein stilles, fast mystisches Naturwunder mitten im Odenwald-Forst.</p>
+        <a href="https://www.bayerischer-odenwald.de" target="_blank">→ Bayerischer Odenwald</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RESTAURANTS -->
+<section id="einkehr">
+  <div class="section-inner">
+    <div class="section-label">Kulinarik</div>
+    <h2 class="section-title">Einkehr &amp; Abendessen</h2>
+    <p class="section-intro">Restaurants in Amorbach und Miltenberg — mit Websites und Speisekarten-Links wo vorhanden.</p>
+    <div class="rest-grid">
+      <div class="rest-card">
+        <div class="rest-card-name">Stangs Küche</div>
+        <div class="rest-card-loc">📍 Amorbach, fußläufig zum Hotel</div>
+        <div class="rest-card-desc">Offizieller Kulinarikpartner des Emichs Hotels. Regionale &amp; mediterrane Küche, mittags und abends. Biergarten. Hotelteam reserviert gerne.</div>
+        <div class="rest-links"><a class="rest-link" href="https://emichs.com/amorbach-restaurant/" target="_blank">→ Emichs Kulinarik</a></div>
+      </div>
+      <div class="rest-card">
+        <div class="rest-card-name">Gasthaus Zum Brandweiher</div>
+        <div class="rest-card-loc">📍 Beuchen 6, Amorbach (auf Wanderroute Mo)</div>
+        <div class="rest-card-desc">Odenwald-Spezialitäten, Wildgerichte &amp; thai. Küche. Terrasse mit Lagerfeuer, Schwenkgrill &amp; Liegewiese. Direkt auf der Quellenweg-Route. Tel.: 09373/1722.</div>
+        <div class="rest-links">
+          <a class="rest-link" href="http://www.amorbach-pension-brandweiher.de" target="_blank">→ Website</a>
+          <a class="rest-link" href="https://www.deutschlandgourmet.info/speisekarten/?karte=1459419830-8398&fid=3610" target="_blank">→ Speisekarte</a>
+        </div>
+      </div>
+      <div class="rest-card">
+        <div class="rest-card-name">Erlebnisbahnhof Gleis 1</div>
+        <div class="rest-card-loc">📍 Amorbach</div>
+        <div class="rest-card-desc">Rustikales Gasthaus mit eisenbahnhistorischem Ambiente. Herzhafte Küche, großer Biergarten. Beliebt bei Wanderern nach langen Touren.</div>
+        <div class="rest-links"><a class="rest-link" href="https://www.amorbach.de/einkaufen-geniessen/restaurants/" target="_blank">→ Amorbach Restaurants</a></div>
+      </div>
+      <div class="rest-card">
+        <div class="rest-card-name">Brauerei-Gasthof „Zum Riesen"</div>
+        <div class="rest-card-loc">📍 Hauptstraße 99, Miltenberg</div>
+        <div class="rest-card-desc">Brauerei-Gasthof des Brauhaus Faust. Frisch gezapftes Schwarzviertler, Kräusen &amp; Hefeweizen, fränkische Küche im historischen Schwarzviertel. Perfekt nach der Brauereiführung.</div>
+        <div class="rest-links"><a class="rest-link" href="https://www.riesen-miltenberg.de" target="_blank">→ riesen-miltenberg.de</a></div>
+      </div>
+      <div class="rest-card">
+        <div class="rest-card-name">Weinhaus Am Alten Markt</div>
+        <div class="rest-card-loc">📍 Miltenberg, Schnatterloch</div>
+        <div class="rest-card-desc">Fachwerkhaus von ca. 1500, ehemaliger Centgrafensitz. Regionaler Frankenwein &amp; fränkische Küche direkt am historischen Marktplatz.</div>
+        <div class="rest-links"><a class="rest-link" href="https://churfranken.de" target="_blank">→ Miltenberg Gastronomie</a></div>
+      </div>
+      <div class="rest-card">
+        <div class="rest-card-name">Häckerwirtschaft Weingut Knapp</div>
+        <div class="rest-card-loc">📍 Miltenberg, Talkessel (April–Oktober)</div>
+        <div class="rest-card-desc">Traditionelle Häckerwirtschaft seit 1890. Spundekäs, Handkäse mit Musik, Frankenwein direkt vom Winzer. Gruppenproben auf Voranmeldung buchbar.</div>
+        <div class="rest-links"><a class="rest-link" href="https://churfranken.de/genuss-wein/heckerwirtschaften/" target="_blank">→ Häckerwirtschaften</a></div>
+      </div>
+      <div class="rest-card">
+        <div class="rest-card-name">Gasthaus Faßstüble</div>
+        <div class="rest-card-loc">📍 Amorbach, historische Altstadt</div>
+        <div class="rest-card-desc">Hausgemachte fränkische Spezialitäten &amp; Apfelwein in der Altstadt von Amorbach. Gemütlich und bodenständig.</div>
+        <div class="rest-links"><a class="rest-link" href="https://www.amorbach.de/einkaufen-geniessen/restaurants/" target="_blank">→ Amorbach Restaurants</a></div>
+      </div>
+      <div class="rest-card">
+        <div class="rest-card-name">Biohof Eck, Mainbullau</div>
+        <div class="rest-card-loc">📍 Mainbullau (auf Wanderroute Fr)</div>
+        <div class="rest-card-desc">Idyllische Einkehrmöglichkeit auf der Heunensäulen-Route. Nur für Gruppen auf Voranmeldung buchbar — bitte rechtzeitig anfragen!</div>
+        <div class="rest-links"><a class="rest-link" href="https://owk-miltenberg.de/Wandern/Tipps-fuer-Wandertouren/" target="_blank">→ OWK Wandertipps</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIPPS -->
+<section id="tipps">
+  <div class="section-inner">
+    <div class="section-label">Organisatorisches</div>
+    <h2 class="section-title">Praktische Tipps &amp; Buchungen</h2>
+    <p class="section-intro">Was vorab reserviert werden sollte — und worauf es unterwegs ankommt.</p>
+    <div class="tipps-grid">
+      <div class="tipp"><div class="tipp-icon">🍺</div><div><h4>Brauereiführung Faust buchen</h4><p>Donnerstag &amp; Sonntag öffentliche Führung 14 Uhr (12,90 € / Pers.). Für Mi 9.9. Wunschtermin buchen: <a href="https://faust.de/brauhauserlebnis/erlebnisfuehrungen/" target="_blank" style="color:var(--oak)">faust.de</a>, Tel. +49 9371 97 13-0.</p></div></div>
+      <div class="tipp"><div class="tipp-icon">🍷</div><div><h4>Weinprobe vorab anfragen</h4><p>Frankenwein-Stadtführung Miltenberg privat buchen: 18 € / Pers. (ab 6 Pers.). Kontakt: Miltenberg Tourismus <a href="https://www.miltenberg.de" target="_blank" style="color:var(--oak)">miltenberg.de</a>.</p></div></div>
+      <div class="tipp"><div class="tipp-icon">🏚️</div><div><h4>Biohof Eck vorher anrufen</h4><p>Gruppe auf der Freitagsroute — Biohof Eck Mainbullau nur auf Voranmeldung für Gruppen. Für 11.9. frühzeitig anfragen und Uhrzeit mitteilen.</p></div></div>
+      <div class="tipp"><div class="tipp-icon">🥃</div><div><h4>Brennerei Bauer — Führung anfragen</h4><p>Geführte Besichtigung der Edelobstbrennerei in Beuchen mit Verkostung. Öffnungszeiten beachten — sonntags bis Ende Oktober geöffnet. Auf der Quellenweg-Route am Mo 7.9.</p></div></div>
+      <div class="tipp"><div class="tipp-icon">🚗</div><div><h4>Shuttle für Wildenberg (Do)</h4><p>Startpunkt Preunschen/Watterbacher Haus liegt ~10 km von Amorbach entfernt. PKW-Shuttle organisieren oder Taxi vorbestellen — Hotelteam hilft.</p></div></div>
+      <div class="tipp"><div class="tipp-icon">🌿</div><div><h4>Ausrüstung &amp; Wetter</h4><p>Feste Wanderschuhe, ggf. Teleskopstöcke, Regenjacke. September im Odenwald kann wechselhaft sein — Lagen zwischen 150–500 m Höhe.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>🌲 <strong>Odenwald-Reise 2026</strong> · Emichs Hotel Amorbach · 6.–12. September 2026</p>
+  <p style="margin-top:.5rem;font-size:.74rem;opacity:.6">8 Freunde · 4 Wandertouren · 1 Brauereiführung · 1 Weinprobe · unzählige Erinnerungen</p>
+</footer>
+
+<script>
+/* ── COUNTDOWN ─────────────────────────────────────────────── */
+// Abreise: 06.09.2026 09:00 Uhr MESZ (UTC+2) → UTC: 07:00
+var CD_TARGET = new Date(Date.UTC(2026, 8, 6, 7, 0, 0)); // Monat 0-basiert: 8 = September
+
+function updateCountdown(){
+  var now = new Date();
+  var diff = CD_TARGET - now;
+  if(diff <= 0){
+    document.querySelector('.countdown-wrap').innerHTML =
+      '<div style="color:var(--gold-lt);font-family:\'Playfair Display\',serif;font-size:1.4rem;padding:.5rem 0">🌲 Die Reise hat begonnen!</div>';
+    return;
+  }
+  var days  = Math.floor(diff / 86400000);
+  var hours = Math.floor((diff % 86400000) / 3600000);
+  var mins  = Math.floor((diff % 3600000) / 60000);
+  var secs  = Math.floor((diff % 60000) / 1000);
+  document.getElementById('cd-d').textContent = String(days).padStart(2,'0');
+  document.getElementById('cd-h').textContent = String(hours).padStart(2,'0');
+  document.getElementById('cd-m').textContent = String(mins).padStart(2,'0');
+  document.getElementById('cd-s').textContent = String(secs).padStart(2,'0');
+}
+updateCountdown();
+setInterval(updateCountdown, 1000);
+
+/* ── TABS ──────────────────────────────────────────────────── */
+function showDay(n){
+  document.querySelectorAll('.dpanel').forEach(function(p,i){p.classList.toggle('active',i===n);});
+  document.querySelectorAll('.dtab').forEach(function(t,i){t.classList.toggle('active',i===n);});
+  if(!mapInited[n]){initMap(n);mapInited[n]=true;}
+  setTimeout(function(){if(mapObj[n])mapObj[n].invalidateSize();},60);
+}
+
+/* ── MAPS ──────────────────────────────────────────────────── */
+var mapInited=[false,false,false,false,false,false,false];
+var mapObj={};
+var TILE='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+var ATTR='© <a href="https://openstreetmap.org">OpenStreetMap</a>';
+
+function mkIcon(color,emoji){
+  var html='<div style="width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:'+color+';border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;"><span style="transform:rotate(45deg);font-size:12px;">'+emoji+'</span></div>';
+  return L.divIcon({html:html,iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-32],className:''});
+}
+var IC={
+  start:mkIcon('#2d4a2d','🚀'),
+  end:mkIcon('#2d4a2d','🏁'),
+  einkehr:mkIcon('#c8933a','🍽️'),
+  burg:mkIcon('#7a4e2d','🏰'),
+  wein:mkIcon('#6b2d6b','🍷'),
+  bier:mkIcon('#c87020','🍺'),
+  schnapps:mkIcon('#9b3a1a','🥃'),
+  geo:mkIcon('#3a6a9b','💧'),
+  highlight:mkIcon('#9b3a1a','⭐'),
+  city:mkIcon('#3a6a9b','📍'),
+};
+
+function mkMap(id,c,z){
+  var m=L.map(id,{zoomControl:true,scrollWheelZoom:false});
+  L.tileLayer(TILE,{attribution:ATTR,maxZoom:18}).addTo(m);
+  m.setView(c,z);
+  return m;
+}
+function pin(m,ll,ic,title,desc,link){
+  var pop='<b>'+title+'</b>'+(desc?'<br><span style="color:#5a5040">'+desc+'</span>':'')+(link?'<br><a href="'+link+'" target="_blank" style="font-size:.75rem">→ Website</a>':'');
+  L.marker(ll,{icon:ic}).bindPopup(pop).addTo(m);
+}
+function line(m,pts,col,dash){
+  L.polyline(pts,{color:col||'#2d4a2d',weight:4,opacity:.75,dashArray:dash||'8 5'}).addTo(m);
+}
+
+function initMap(n){
+  if(n===0){
+    var m=mkMap('map0',[49.6452,9.2230],14);
+    pin(m,[49.6452,9.2230],IC.start,'Emichs Hotel Amorbach','4★ Hotel — Ausgangspunkt der Reise','https://emichs.com');
+    pin(m,[49.6455,9.2185],IC.highlight,'Fürstliche Abteikirche','Rokoko 1782, 5.000+ Orgelpfeifen, 1.250 Jahre Geschichte');
+    pin(m,[49.6461,9.2198],IC.city,'Templerhaus 1291','Ältestes Fachwerkhaus Bayerns');
+    pin(m,[49.6448,9.2215],IC.einkehr,'Stangs Küche','Hotelpartner, fußläufig','https://emichs.com/amorbach-restaurant/');
+    pin(m,[49.6449,9.2205],IC.einkehr,'Gasthaus Faßstüble','Fränkische Spezialitäten &amp; Apfelwein');
+    mapObj[n]=m;
+  } else if(n===1){
+    var m=mkMap('map1',[49.655,9.205],12);
+    var pts=[[49.6452,9.2230],[49.6480,9.2100],[49.6510,9.2050],[49.6570,9.1990],[49.6640,9.1920],[49.6690,9.1870],[49.6710,9.1860],[49.6720,9.1880],[49.6680,9.1900],[49.6630,9.1970],[49.6560,9.2050],[49.6500,9.2150],[49.6452,9.2230]];
+    line(m,pts,'#2d4a2d');
+    pin(m,[49.6452,9.2230],IC.start,'Start: Amorbach Marktplatz','0 km · 0:00 Uhr');
+    pin(m,[49.6510,9.2050],IC.city,'Amorsbrunn-Kapelle','2 km · ~0:30 · Romanische Wallfahrtskapelle');
+    pin(m,[49.6690,9.1870],IC.schnapps,'🥃 Einkehr 1: Brennerei Bauer (8 km · 2:20)','Wildsautropfen-Verkostung, geführte Besichtigung möglich','https://www.bayerischer-odenwald.de/detail/id=5f2003dc9969277a1ed2cc0d');
+    pin(m,[49.6710,9.1860],IC.einkehr,'🍽️ Einkehr 2: Gasthaus Zum Brandweiher (9 km · 2:45)','Wildgerichte, Terrasse, Lagerfeuer','http://www.amorbach-pension-brandweiher.de');
+    pin(m,[49.6640,9.1960],IC.city,'Panoramaliege Waldrand (11 km · 3:15)','Weitblick ins Mud-Tal');
+    pin(m,[49.6452,9.2230],IC.end,'Ziel: Amorbach Marktplatz','15 km · ~4:30');
+    mapObj[n]=m;
+  } else if(n===2){
+    var m=mkMap('map2',[49.651,9.208],13);
+    var pts=[[49.6452,9.2230],[49.6480,9.2160],[49.6530,9.2070],[49.6580,9.2010],[49.6610,9.1975],[49.6580,9.1940],[49.6510,9.2040],[49.6470,9.2110],[49.6452,9.2230]];
+    line(m,pts,'#7a4e2d');
+    pin(m,[49.6452,9.2230],IC.start,'Start: Amorbach Marktplatz','0 km · 0:00');
+    pin(m,[49.6610,9.1975],IC.burg,'🏰 Gotthardsruine (302 m) — 4 km · 1:20','Begehbarer Turm, 7-Täler-Panorama, 13. Jhd.');
+    pin(m,[49.6580,9.1940],IC.einkehr,'🍽️ Rastplatz / Wanderbank — 4,5 km · 1:35','Mitgebrachtes, Aussicht genießen');
+    pin(m,[49.6490,9.2060],IC.city,'Reuenthal — 7 km · 2:15','Malerisches Waldtal, Abstiegsroute');
+    pin(m,[49.6480,9.2290],IC.einkehr,'🍽️ Weilbach opt. — 8 km · 2:35','Weilbacher Schnitzelhaus, Gasthäuser');
+    pin(m,[49.6452,9.2230],IC.end,'Ziel: Amorbach','10 km · 3:00');
+    mapObj[n]=m;
+  } else if(n===3){
+    var m=mkMap('map3',[49.703,9.263],14);
+    pin(m,[49.7042,9.2618],IC.start,'Miltenberg — Schnatterloch','Historischer Marktplatz, Brunnen von 1583');
+    pin(m,[49.7060,9.2585],IC.burg,'Burg Mildenburg','Museum, Stadtgeschichte');
+    pin(m,[49.7050,9.2640],IC.city,'Mainpromenade','Fachwerkhäuser, Café am Alten Markt');
+    pin(m,[49.7035,9.2600],IC.wein,'🍷 Weinprobe-Treffpunkt','Mainstraße Zwillingsbogen 14:00');
+    pin(m,[49.7022,9.2678],IC.bier,'🍺 Brauhaus Faust','Brauereiführung: Sudhaus, Gärkeller, Schatzkapelle','https://faust.de');
+    pin(m,[49.7018,9.2688],IC.city,'St. Kilian Kellerei','Gewölbekeller 1482, Weinproben für Gruppen');
+    pin(m,[49.7046,9.2612],IC.einkehr,'Weinhaus Am Alten Markt','Abendempfehlung, Fachwerkhaus ~1500');
+    pin(m,[49.7030,9.2665],IC.einkehr,'🍺 Brauerei-Gasthof Zum Riesen','Faust-Bier frisch gezapft','https://www.riesen-miltenberg.de');
+    mapObj[n]=m;
+  } else if(n===4){
+    var m=mkMap('map4',[49.630,9.200],12);
+    var pts=[[49.6452,9.2230],[49.6400,9.2155],[49.6340,9.2100],[49.6270,9.2050],[49.6200,9.1990],[49.6140,9.1945],[49.6200,9.1975],[49.6270,9.2060],[49.6310,9.2100],[49.6340,9.2100]];
+    line(m,pts,'#9b3a1a');
+    pin(m,[49.6452,9.2230],IC.start,'Start: Amorbach (Shuttle nach Preunschen)','0 km · 0:00');
+    pin(m,[49.6340,9.2100],IC.einkehr,'🍽️ Einkehr 1: Watterbacher Haus, Preunschen (0,5 km · 0:10)','Waldmuseum-Gaststätte, Rast vor Aufstieg');
+    pin(m,[49.6140,9.1945],IC.burg,'🏰 Burgruine Wildenberg (7 km · 2:20)','Nur zu Fuß erreichbar — Panorama übers Mud-Tal');
+    pin(m,[49.6280,9.2075],IC.geo,'💧 Zittenfeldener Quelle (12 km · 3:50)','Geotop des Jahres 2015');
+    pin(m,[49.6340,9.2100],IC.end,'Ziel: Preunschen / Shuttle','14 km · 4:30');
+    mapObj[n]=m;
+  } else if(n===5){
+    var m=mkMap('map5',[49.665,9.178],12);
+    var pts=[[49.6480,9.2100],[49.6540,9.2010],[49.6610,9.1920],[49.6690,9.1790],[49.6730,9.1760],[49.6810,9.1650],[49.6870,9.1580],[49.6910,9.1520]];
+    line(m,pts,'#3a6a9b');
+    pin(m,[49.6480,9.2100],IC.start,'Start: Amorsbrunn-Kapelle','0 km · 0:00 · Otterbachtal');
+    pin(m,[49.6690,9.1790],IC.einkehr,'🍽️ Einkehr 1: Biohof Eck, Mainbullau (5 km · 1:30)','Voranmeldung für Gruppen nötig!');
+    pin(m,[49.6720,9.1760],IC.city,'Kirche St. Katharina (5,5 km · 1:40)','Romanische Dorfkirche Mainbullau');
+    pin(m,[49.6810,9.1650],IC.highlight,'🪨 Heunensäulen (8 km · 2:20)','Rätselhafte mittelalterliche Sandsteinsäulen im Wald');
+    pin(m,[49.6870,9.1580],IC.schnapps,'🥃 Einkehr 2: Edelobstbrennerei Bauer (11 km · 3:05)','Wildsautropfen-Verkostung, Schnapsklause','https://www.bayerischer-odenwald.de/detail/id=5f2003dc9969277a1ed2cc0d');
+    pin(m,[49.6910,9.1520],IC.end,'Ziel: Rüdenau / Bus nach Amorbach','13 km · 3:30');
+    mapObj[n]=m;
+  } else if(n===6){
+    var m=mkMap('map6',[49.665,9.200],11);
+    pin(m,[49.6452,9.2230],IC.start,'Emichs Hotel Amorbach','Basis der ganzen Reise');
+    pin(m,[49.6610,9.1975],IC.burg,'Gotthardsruine (Di 8.9.)','7-Täler-Panorama');
+    pin(m,[49.6710,9.1860],IC.einkehr,'Gasthaus Zum Brandweiher (Mo 7.9.)','Quellenweg-Einkehr');
+    pin(m,[49.6690,9.1870],IC.schnapps,'Brennerei Bauer (Mo 7.9.)','Wildsautropfen');
+    pin(m,[49.6140,9.1945],IC.burg,'Burgruine Wildenberg (Do 10.9.)','Nibelungensteig');
+    pin(m,[49.6810,9.1650],IC.highlight,'Heunensäulen (Fr 11.9.)','Waldromantikweg');
+    pin(m,[49.7042,9.2618],IC.city,'Miltenberg (Mi 9.9.)','Brauerei Faust + Weinprobe');
+    pin(m,[49.6480,9.2100],IC.city,'Amorsbrunn-Kapelle (Fr 11.9.)','Startpunkt');
+    pin(m,[49.6340,9.2100],IC.city,'Preunschen (Do 10.9.)','Watterbacher Haus');
+    mapObj[n]=m;
+  }
+}
+initMap(0);
+mapInited[0]=true;
+</script>
+</body>
+</html>
